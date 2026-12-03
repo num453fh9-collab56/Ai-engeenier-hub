@@ -12,12 +12,13 @@ export function Footer() {
               <Logo size={28} />
             </Link>
             <p className="text-xs text-muted-foreground leading-relaxed max-w-xs">
-              Master AI from raw math to autonomous agent swarms. With hands-on Python and TypeScript code.
+              Test your AI agents and build your skills with hands-on AI engineering lessons.
             </p>
           </div>
           <div>
             <h4 className="text-xs font-semibold text-foreground uppercase tracking-wider mb-3">Learn</h4>
             <nav className="flex flex-col gap-2">
+              <Link href="/learn" className="text-xs text-muted-foreground hover:text-foreground transition-colors">Learning Hub</Link>
               <Link href="/roadmap" className="text-xs text-muted-foreground hover:text-foreground transition-colors">Roadmap</Link>
               <Link href="/catalog" className="text-xs text-muted-foreground hover:text-foreground transition-colors">Course Catalog</Link>
               <Link href="/capstones" className="text-xs text-muted-foreground hover:text-foreground transition-colors">Capstone Projects</Link>
@@ -36,7 +37,7 @@ export function Footer() {
         </div>
         <div className="mt-10 pt-6 border-t border-border/40 flex items-center justify-between">
           <p className="text-[11px] text-muted-foreground">&copy; {new Date().getFullYear()} AI Engineering Hub. All rights reserved.</p>
-          <p className="text-[11px] text-muted-foreground">Built for AI engineers &middot; New lessons weekly</p>
+          <p className="text-[11px] text-muted-foreground">Built for AI engineers and automation teams</p>
         </div>
       </div>
     </footer>

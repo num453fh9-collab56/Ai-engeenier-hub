@@ -17,6 +17,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   }));
 
   const extra: MetadataRoute.Sitemap = [
+    "/learn",
     "/career",
     "/capstones",
     ...capstones.map((c) => `/capstones/${c.slug}`),

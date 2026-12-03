@@ -29,6 +29,12 @@ export function Header({ tracks }: { tracks: TrackInfo[] }) {
 
         <nav className="no-scrollbar flex min-w-0 items-center gap-0.5 overflow-x-auto">
           <Button variant="ghost" size="sm" asChild>
+            <Link href="/learn">
+              <BookText className="size-3.5" aria-hidden="true" />
+              Learn
+            </Link>
+          </Button>
+          <Button variant="ghost" size="sm" asChild>
             <Link href="/roadmap" aria-label="Roadmap">
               <Route className="size-3.5" />
               <span className="hidden md:inline">Roadmap</span>
