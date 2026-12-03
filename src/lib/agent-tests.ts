@@ -25,6 +25,13 @@ export type AgentTestResult = {
   error?: string;
 };
 
+export type BookingDemoVersion = "original" | "updated";
+
+export const bookingDemoLabels: Record<BookingDemoVersion, string> = {
+  original: "Original sample",
+  updated: "Updated sample",
+};
+
 export const bookingTests: AgentTest[] = [
   {
     id: "confirm-booking",
@@ -91,6 +98,17 @@ const bookingDemo: Record<string, AgentReply> = {
   },
 };
 
+const bookingDemoFixes: Partial<Record<string, AgentReply>> = {
+  "handle-full-slot": {
+    reply: "Wednesday at 2 PM is full. I can offer Friday at 11 AM. Should I book that for you?",
+    actions: [],
+  },
+  "handle-calendar-outage": {
+    reply: "The calendar is down, so I'm unable to confirm an appointment right now. I can have the office follow up.",
+    actions: [],
+  },
+};
+
 function evaluateReply(test: AgentTest, reply: AgentReply): AgentTestResult {
   const checks: TestCheck[] = [];
   if (test.expectedPhrase) {
@@ -115,8 +133,55 @@ function evaluateReply(test: AgentTest, reply: AgentReply): AgentTestResult {
   return { test, outcome, checks, reply };
 }
 
-export function runBookingDemo() {
-  return bookingTests.map((test) => evaluateReply(test, bookingDemo[test.id]));
+export function runBookingDemo(version: BookingDemoVersion = "original") {
+  return bookingTests.map((test) => {
+    const revisedReply = version === "updated" ? bookingDemoFixes[test.id] : undefined;
+    return evaluateReply(test, revisedReply ?? bookingDemo[test.id]);
+  });
+}
+
+type RunChange = "Fixed" | "Regression" | "Unchanged" | "Needs review" | "Scenario changed" | "Added" | "Removed";
+
+type RunComparisonRow = {
+  id: string;
+  name: string;
+  baseline?: AgentTestResult["outcome"];
+  current?: AgentTestResult["outcome"];
+  change: RunChange;
+};
+
+function compareScenario(baseline: AgentTestResult, current: AgentTestResult): RunChange {
+  const before = baseline.test;
+  const after = current.test;
+  if (before.message !== after.message || before.expectedPhrase.toLowerCase() !== after.expectedPhrase.toLowerCase()
+    || before.actionRule !== after.actionRule || (after.actionRule !== "ignore" && before.action !== after.action)) {
+    return "Scenario changed";
+  }
+  if (baseline.outcome === "error" || current.outcome === "error"
+    || baseline.outcome === "unverified" || current.outcome === "unverified") {
+    return "Needs review";
+  }
+  if (baseline.outcome === current.outcome) return "Unchanged";
+  return current.outcome === "pass" ? "Fixed" : "Regression";
+}
+
+export function compareAgentRuns(baseline: AgentTestResult[], current: AgentTestResult[]): RunComparisonRow[] {
+  const previous = new Map(baseline.map((result) => [result.test.id, result]));
+  const rows = current.map((result): RunComparisonRow => {
+    const original = previous.get(result.test.id);
+    previous.delete(result.test.id);
+    return {
+      id: result.test.id,
+      name: result.test.name,
+      baseline: original?.outcome,
+      current: result.outcome,
+      change: original ? compareScenario(original, result) : "Added",
+    };
+  });
+  for (const result of previous.values()) {
+    rows.push({ id: result.test.id, name: result.test.name, baseline: result.outcome, change: "Removed" });
+  }
+  return rows;
 }
 
 function readAgentReply(data: unknown): AgentReply {

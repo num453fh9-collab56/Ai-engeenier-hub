@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ArrowDown, CalendarDays, ChevronDown, ClipboardList, Download, FlaskConical, Link2, Play } from "lucide-react";
+import { ArrowDown, CalendarDays, ChevronDown, ClipboardList, Download, FlaskConical, GitCompare, Link2, Play } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { bookingTests, runBookingDemo, runEndpointTest, toAgentReportCsv } from "@/lib/agent-tests";
-import type { AgentTest, AgentTestResult } from "@/lib/agent-tests";
+import { bookingDemoLabels, bookingTests, compareAgentRuns, runBookingDemo, runEndpointTest, toAgentReportCsv } from "@/lib/agent-tests";
+import type { AgentTest, AgentTestResult, BookingDemoVersion } from "@/lib/agent-tests";
 
 const outcomes = {
   pass: { label: "Passed", className: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300" },
@@ -17,12 +17,74 @@ const outcomes = {
 const fieldStyle = "block w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-primary";
 const maxTests = 12;
 type Mode = "sample" | "endpoint";
+type TestRunBaseline = { label: string; results: AgentTestResult[] };
 
 function OutcomeBadge({ outcome }: { outcome: AgentTestResult["outcome"] }) {
   return (
     <span className={cn("inline-flex rounded-md px-2 py-1 text-xs font-medium", outcomes[outcome].className)}>
       {outcomes[outcome].label}
     </span>
+  );
+}
+
+function RunComparison({
+  baseline,
+  current,
+  onClear,
+}: {
+  baseline: TestRunBaseline;
+  current: AgentTestResult[] | null;
+  onClear: () => void;
+}) {
+  const rows = current ? compareAgentRuns(baseline.results, current) : [];
+  const fixed = rows.filter((row) => row.change === "Fixed").length;
+  const regressions = rows.filter((row) => row.change === "Regression").length;
+
+  return (
+    <section aria-label="Compare runs" className="my-5 rounded-xl border border-border bg-muted/20 p-4">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <h3 className="flex items-center gap-2 text-sm font-semibold"><GitCompare className="size-4" aria-hidden="true" /> Compare runs</h3>
+          <p className="mt-1 text-sm text-muted-foreground">Baseline · {baseline.label}</p>
+        </div>
+        <Button type="button" variant="ghost" size="sm" onClick={onClear}>Clear baseline</Button>
+      </div>
+      {rows.length ? (
+        <details className="mt-3">
+          <summary className="cursor-pointer text-sm font-medium">
+            {fixed} fixed · {regressions} {regressions === 1 ? "regression" : "regressions"} · View comparison
+          </summary>
+          <div className="mt-3 overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <caption className="sr-only">Scenario results for the baseline and current run</caption>
+              <thead className="text-muted-foreground">
+                <tr>
+                  <th scope="col" className="pb-2 pr-3 font-medium">Scenario</th>
+                  <th scope="col" className="pb-2 pr-3 font-medium">Baseline</th>
+                  <th scope="col" className="pb-2 pr-3 font-medium">Current</th>
+                  <th scope="col" className="pb-2 font-medium">Change</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((row) => (
+                  <tr key={row.id} className="border-t border-border">
+                    <th scope="row" className="min-w-32 break-words py-2 pr-3 font-medium">{row.name}</th>
+                    <td className="py-2 pr-3">{row.baseline ? <OutcomeBadge outcome={row.baseline} /> : "—"}</td>
+                    <td className="py-2 pr-3">{row.current ? <OutcomeBadge outcome={row.current} /> : "—"}</td>
+                    <td className={cn("py-2 whitespace-nowrap",
+                      row.change === "Fixed" && "font-medium text-emerald-700 dark:text-emerald-300",
+                      row.change === "Regression" && "font-medium text-rose-700 dark:text-rose-300",
+                    )}>{row.change}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </details>
+      ) : (
+        <p className="mt-3 text-sm text-muted-foreground">Run another test suite to compare it with this baseline.</p>
+      )}
+    </section>
   );
 }
 
@@ -76,9 +138,12 @@ function TestFields({
 
 export function AgentTestLab() {
   const [mode, setMode] = useState<Mode>("sample");
+  const [sampleVersion, setSampleVersion] = useState<BookingDemoVersion>("original");
   const [endpoint, setEndpoint] = useState("");
   const [customTests, setCustomTests] = useState(bookingTests);
   const [results, setResults] = useState<AgentTestResult[]>([]);
+  const [runLabel, setRunLabel] = useState("");
+  const [baselines, setBaselines] = useState<Partial<Record<Mode, TestRunBaseline>>>({});
   const [runSize, setRunSize] = useState(0);
   const [running, setRunning] = useState(false);
   const [stopped, setStopped] = useState(false);
@@ -89,6 +154,8 @@ export function AgentTestLab() {
   const passed = results.filter((result) => result.outcome === "pass").length;
   const failed = results.filter((result) => result.outcome === "fail").length;
   const needsReview = results.length - passed - failed;
+  const baseline = baselines[mode];
+  const completed = !running && !stopped && runSize > 0 && results.length === runSize;
 
   useEffect(() => () => runController.current?.abort(), []);
 
@@ -107,7 +174,8 @@ export function AgentTestLab() {
     setError("");
     setRunSize(bookingTests.length);
     setStopped(false);
-    setResults(runBookingDemo());
+    setRunLabel(bookingDemoLabels[sampleVersion]);
+    setResults(runBookingDemo(sampleVersion));
     if (scroll) resultsPanel.current?.scrollIntoView({ block: "start" });
   }
 
@@ -146,6 +214,7 @@ export function AgentTestLab() {
     runController.current = controller;
     setResults([]);
     setRunSize(tests.length);
+    setRunLabel("Connected agent");
     setStopped(false);
     setRunning(true);
     try {
@@ -187,7 +256,7 @@ export function AgentTestLab() {
             Test your AI agents before your clients do.
           </h1>
           <p className="mt-4 max-w-2xl text-base leading-relaxed text-[#c1d2c7] sm:text-lg">
-            Run customer scenarios against your agent. See which replies and actions passed, then download the evidence for your client.
+            Run customer scenarios, compare agent versions, and download a test report for your client.
           </p>
           <Button
             type="button"
@@ -217,9 +286,23 @@ export function AgentTestLab() {
               {mode === "sample" ? "HVAC appointment booking" : "Test scenarios"}
             </h2>
             {mode === "sample" ? (
-              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                Five booking scenarios from a fictional Austin HVAC company. The demo uses scripted agent replies.
-              </p>
+              <>
+                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                  Five booking scenarios from a fictional Austin HVAC company. The demo uses scripted agent replies.
+                </p>
+                <label className="mt-4 grid max-w-64 gap-1.5 text-sm font-medium">
+                  Sample version
+                  <select
+                    className={fieldStyle}
+                    value={sampleVersion}
+                    onChange={(event) => setSampleVersion(event.target.value as BookingDemoVersion)}
+                  >
+                    {Object.entries(bookingDemoLabels).map(([value, label]) => (
+                      <option key={value} value={value}>{label}</option>
+                    ))}
+                  </select>
+                </label>
+              </>
             ) : (
               <div className="mt-4 space-y-3">
                 <label className="grid gap-1.5 text-sm font-medium">
@@ -303,7 +386,7 @@ export function AgentTestLab() {
             </div>
             <p role="status" className="mt-2 text-sm text-muted-foreground">
               {runSize
-                ? `${stopped ? "Run stopped. " : ""}${results.length} of ${runSize} scenarios completed${mode === "sample" ? " with scripted replies" : ""}.`
+                ? `${runLabel} · ${stopped ? "Run stopped. " : ""}${results.length} of ${runSize} scenarios completed${mode === "sample" ? " with scripted replies" : ""}.`
                 : null}
             </p>
             {runSize === 0 && (
@@ -327,6 +410,23 @@ export function AgentTestLab() {
                   </div>
                 ))}
               </dl>
+            )}
+            {completed && baseline?.results !== results && (
+              <Button
+                type="button"
+                variant="outline"
+                className="mb-3"
+                onClick={() => setBaselines((previous) => ({ ...previous, [mode]: { label: runLabel, results } }))}
+              >
+                {baseline ? "Set current run as baseline" : "Set as baseline"}
+              </Button>
+            )}
+            {baseline && (
+              <RunComparison
+                baseline={baseline}
+                current={completed && baseline.results !== results ? results : null}
+                onClear={() => setBaselines((previous) => ({ ...previous, [mode]: undefined }))}
+              />
             )}
             <div className="space-y-2">
               {results.map((result) => (
