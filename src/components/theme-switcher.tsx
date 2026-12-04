@@ -9,8 +9,10 @@ export function ThemeSwitcher() {
 
   return (
     <Button
+      type="button"
       variant="ghost"
       size="icon"
+      className="size-11"
       onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
       aria-label="Toggle theme"
     >
