@@ -16,10 +16,15 @@ import { getLessonPhoto } from "@/lib/lesson-photos";
 import { getAllDocs } from "@/lib/mdx";
 import { getTracks, trackLabel } from "@/lib/tracks";
 
+const title = "Learn AI Engineering";
+const description = "Hands-on lessons, quizzes, and projects on LLMs, RAG, agents, and fine-tuning.";
+
 export const metadata: Metadata = {
-  title: "Learn AI Engineering",
-  description: "Hands-on lessons, quizzes, and projects on LLMs, RAG, agents, and fine-tuning.",
+  title,
+  description,
   alternates: { canonical: "/learn" },
+  openGraph: { title, description, url: "/learn", siteName: "AI Engineering Hub", type: "website" },
+  twitter: { title, description, card: "summary_large_image" },
 };
 
 export default function LearnPage() {

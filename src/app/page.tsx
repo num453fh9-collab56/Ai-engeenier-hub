@@ -1,15 +1,15 @@
 import type { Metadata } from "next";
 import { AgentTestLab } from "@/components/agent-test-lab";
 
-const title = "AI Agent Testing";
-const description = "Run customer scenarios against your AI agent, check its replies and actions, and download a client-ready test report.";
+const title = "AI Agent Testing Tool";
+const description = "Test AI agents with sample booking scenarios or your own endpoint. Check replies and actions, compare test runs, and download a CSV report.";
 
 export const metadata: Metadata = {
   title,
   description,
   alternates: { canonical: "/" },
-  openGraph: { title, description },
-  twitter: { title, description },
+  openGraph: { title, description, url: "/", siteName: "AI Engineering Hub", type: "website" },
+  twitter: { title, description, card: "summary_large_image" },
 };
 
 export default function Home() {

@@ -299,10 +299,10 @@ export function AgentTestLab() {
             Agent Test Lab
           </div>
           <h1 id="home-title" className="max-w-3xl text-balance text-[clamp(2rem,7vw,2.5rem)] font-semibold leading-[1.06] tracking-[-0.045em] sm:text-6xl">
-            Test your AI agents before your clients do.
+            Test AI agents before launch
           </h1>
           <p className="mt-4 max-w-2xl text-base leading-relaxed text-[#c1d2c7] sm:text-lg">
-            Run customer scenarios, compare agent versions, and download a test report for your client.
+            Try five sample booking scenarios or connect your own agent. Check replies and actions, compare runs, and download a CSV report.
           </p>
           <Button
             type="button"
