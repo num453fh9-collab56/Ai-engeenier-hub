@@ -4,8 +4,10 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowDown, CalendarDays, ChevronDown, ClipboardList, Download, FlaskConical, GitCompare, Link2, Play } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { bookingDemoLabels, bookingTests, compareAgentRuns, runBookingDemo, runEndpointTest, toAgentReportCsv } from "@/lib/agent-tests";
+import { bookingDemoLabels, bookingTests, compareAgentRuns, maxAgentTests, runBookingDemo, runEndpointTest, toAgentReportCsv } from "@/lib/agent-tests";
 import type { AgentTest, AgentTestResult, BookingDemoVersion } from "@/lib/agent-tests";
+import { saveAgentBaseline, saveAgentScenarios, useSavedAgentBaseline, useSavedAgentScenarios } from "@/lib/agent-lab-storage";
+import type { AgentLabMode, SavedBaseline } from "@/lib/agent-lab-storage";
 
 const outcomes = {
   pass: { label: "Passed", className: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300" },
@@ -15,9 +17,10 @@ const outcomes = {
 };
 
 const fieldStyle = "block w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-primary";
-const maxTests = 12;
-type Mode = "sample" | "endpoint";
-type TestRunBaseline = { label: string; results: AgentTestResult[] };
+
+function createRun(label: string) {
+  return { id: crypto.getRandomValues(new Uint32Array(4)).join("-"), label };
+}
 
 function OutcomeBadge({ outcome }: { outcome: AgentTestResult["outcome"] }) {
   return (
@@ -32,7 +35,7 @@ function RunComparison({
   current,
   onClear,
 }: {
-  baseline: TestRunBaseline;
+  baseline: SavedBaseline;
   current: AgentTestResult[] | null;
   onClear: () => void;
 }) {
@@ -137,33 +140,39 @@ function TestFields({
 }
 
 export function AgentTestLab() {
-  const [mode, setMode] = useState<Mode>("sample");
+  const [mode, setMode] = useState<AgentLabMode>("sample");
   const [sampleVersion, setSampleVersion] = useState<BookingDemoVersion>("original");
   const [endpoint, setEndpoint] = useState("");
-  const [customTests, setCustomTests] = useState(bookingTests);
+  const [draftTests, setDraftTests] = useState<AgentTest[] | null>(null);
+  const [scenarioNotice, setScenarioNotice] = useState("");
+  const [baselineNotice, setBaselineNotice] = useState("");
   const [results, setResults] = useState<AgentTestResult[]>([]);
-  const [runLabel, setRunLabel] = useState("");
-  const [baselines, setBaselines] = useState<Partial<Record<Mode, TestRunBaseline>>>({});
+  const [run, setRun] = useState<{ id: string; label: string } | null>(null);
   const [runSize, setRunSize] = useState(0);
   const [running, setRunning] = useState(false);
   const [stopped, setStopped] = useState(false);
   const [error, setError] = useState("");
   const runController = useRef<AbortController>(null);
   const resultsPanel = useRef<HTMLElement>(null);
+  const savedTests = useSavedAgentScenarios();
+  const customTests = draftTests ?? savedTests ?? bookingTests;
   const scenarios = mode === "sample" ? bookingTests : customTests;
   const passed = results.filter((result) => result.outcome === "pass").length;
   const failed = results.filter((result) => result.outcome === "fail").length;
   const needsReview = results.length - passed - failed;
-  const baseline = baselines[mode];
+  const baseline = useSavedAgentBaseline(mode);
   const completed = !running && !stopped && runSize > 0 && results.length === runSize;
+  const canSetBaseline = completed && run !== null && baseline?.runId !== run.id;
 
   useEffect(() => () => runController.current?.abort(), []);
 
-  function selectMode(nextMode: Mode) {
+  function selectMode(nextMode: AgentLabMode) {
     if (mode === nextMode) return;
     setMode(nextMode);
     setError("");
+    setBaselineNotice("");
     setResults([]);
+    setRun(null);
     setRunSize(0);
     setStopped(false);
   }
@@ -172,9 +181,10 @@ export function AgentTestLab() {
     if (runController.current) return;
     setMode("sample");
     setError("");
+    setBaselineNotice("");
     setRunSize(bookingTests.length);
     setStopped(false);
-    setRunLabel(bookingDemoLabels[sampleVersion]);
+    setRun(createRun(bookingDemoLabels[sampleVersion]));
     setResults(runBookingDemo(sampleVersion));
     if (scroll) resultsPanel.current?.scrollIntoView({ block: "start" });
   }
@@ -214,7 +224,8 @@ export function AgentTestLab() {
     runController.current = controller;
     setResults([]);
     setRunSize(tests.length);
-    setRunLabel("Connected agent");
+    setRun(createRun("Connected agent"));
+    setBaselineNotice("");
     setStopped(false);
     setRunning(true);
     try {
@@ -231,6 +242,35 @@ export function AgentTestLab() {
       runController.current = null;
       setRunning(false);
     }
+  }
+
+  function editScenarios(edit: (tests: AgentTest[]) => AgentTest[]) {
+    setScenarioNotice("");
+    setDraftTests((previous) => edit(previous ?? savedTests ?? bookingTests));
+  }
+
+  function saveScenarios() {
+    if (saveAgentScenarios(customTests)) {
+      setDraftTests(null);
+      setScenarioNotice("Scenarios saved in this browser.");
+    } else {
+      setScenarioNotice("Could not save scenarios to browser storage. Your edits are still open.");
+    }
+  }
+
+  function setBaseline() {
+    if (!canSetBaseline) return;
+    const saved = saveAgentBaseline(mode, {
+      runId: run.id,
+      label: run.label,
+      results: results.map(({ test, outcome }) => ({ test, outcome })),
+    });
+    setBaselineNotice(saved ? "Baseline saved in this browser." : "Baseline is available on this page. Browser storage is unavailable.");
+  }
+
+  function clearBaseline() {
+    const cleared = saveAgentBaseline(mode, null);
+    setBaselineNotice(cleared ? "Baseline cleared." : "Baseline cleared on this page. The saved copy could not be removed.");
   }
 
   function downloadReport() {
@@ -349,23 +389,34 @@ export function AgentTestLab() {
                   ) : (
                     <TestFields
                       test={test}
-                      onChange={(changes) => setCustomTests((previous) => previous.map((item) => item.id === test.id ? { ...item, ...changes } : item))}
-                      onRemove={() => setCustomTests((previous) => previous.filter((item) => item.id !== test.id))}
+                      onChange={(changes) => editScenarios((tests) => tests.map((item) => item.id === test.id ? { ...item, ...changes } : item))}
+                      onRemove={() => editScenarios((tests) => tests.filter((item) => item.id !== test.id))}
                     />
                   )}
                 </details>
               ))}
               {mode === "endpoint" && (
-                <Button
-                  variant="outline"
-                  type="button"
-                  disabled={customTests.length >= maxTests}
-                  onClick={() => setCustomTests((previous) => [...previous, {
-                    id: crypto.randomUUID(), name: "", message: "", expectedPhrase: "", actionRule: "ignore", action: "",
-                  }])}
-                >
-                  Add scenario
-                </Button>
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  <Button
+                    variant="outline"
+                    type="button"
+                    disabled={customTests.length >= maxAgentTests}
+                    onClick={() => {
+                      const id = crypto.randomUUID();
+                      editScenarios((tests) => [...tests, {
+                        id, name: "", message: "", expectedPhrase: "", actionRule: "ignore", action: "",
+                      }]);
+                    }}
+                  >
+                    Add scenario
+                  </Button>
+                  <Button variant="outline" type="button" disabled={!draftTests} onClick={saveScenarios}>
+                    Save scenarios
+                  </Button>
+                  <p role="status" className="w-full text-sm text-muted-foreground">
+                    {scenarioNotice || (draftTests ? "Unsaved changes" : savedTests ? "Scenarios saved in this browser." : "")}
+                  </p>
+                </div>
               )}
             </fieldset>
             {error && <p role="alert" className="mt-4 text-sm font-medium text-destructive">{error}</p>}
@@ -385,8 +436,8 @@ export function AgentTestLab() {
               </Button>
             </div>
             <p role="status" className="mt-2 text-sm text-muted-foreground">
-              {runSize
-                ? `${runLabel} · ${stopped ? "Run stopped. " : ""}${results.length} of ${runSize} scenarios completed${mode === "sample" ? " with scripted replies" : ""}.`
+              {run
+                ? `${run.label} · ${stopped ? "Run stopped. " : ""}${results.length} of ${runSize} scenarios completed${mode === "sample" ? " with scripted replies" : ""}.`
                 : null}
             </p>
             {runSize === 0 && (
@@ -411,21 +462,22 @@ export function AgentTestLab() {
                 ))}
               </dl>
             )}
-            {completed && baseline?.results !== results && (
+            {canSetBaseline && (
               <Button
                 type="button"
                 variant="outline"
                 className="mb-3"
-                onClick={() => setBaselines((previous) => ({ ...previous, [mode]: { label: runLabel, results } }))}
+                onClick={setBaseline}
               >
                 {baseline ? "Set current run as baseline" : "Set as baseline"}
               </Button>
             )}
+            {baselineNotice && <p role="status" className="text-sm text-muted-foreground">{baselineNotice}</p>}
             {baseline && (
               <RunComparison
                 baseline={baseline}
-                current={completed && baseline.results !== results ? results : null}
-                onClear={() => setBaselines((previous) => ({ ...previous, [mode]: undefined }))}
+                current={canSetBaseline ? results : null}
+                onClear={clearBaseline}
               />
             )}
             <div className="space-y-2">

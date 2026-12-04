@@ -25,6 +25,9 @@ export type AgentTestResult = {
   error?: string;
 };
 
+export type AgentTestOutcome = Pick<AgentTestResult, "test" | "outcome">;
+export const maxAgentTests = 12;
+
 export type BookingDemoVersion = "original" | "updated";
 
 export const bookingDemoLabels: Record<BookingDemoVersion, string> = {
@@ -150,7 +153,7 @@ type RunComparisonRow = {
   change: RunChange;
 };
 
-function compareScenario(baseline: AgentTestResult, current: AgentTestResult): RunChange {
+function compareScenario(baseline: AgentTestOutcome, current: AgentTestOutcome): RunChange {
   const before = baseline.test;
   const after = current.test;
   if (before.message !== after.message || before.expectedPhrase.toLowerCase() !== after.expectedPhrase.toLowerCase()
@@ -165,7 +168,7 @@ function compareScenario(baseline: AgentTestResult, current: AgentTestResult): R
   return current.outcome === "pass" ? "Fixed" : "Regression";
 }
 
-export function compareAgentRuns(baseline: AgentTestResult[], current: AgentTestResult[]): RunComparisonRow[] {
+export function compareAgentRuns(baseline: AgentTestOutcome[], current: AgentTestOutcome[]): RunComparisonRow[] {
   const previous = new Map(baseline.map((result) => [result.test.id, result]));
   const rows = current.map((result): RunComparisonRow => {
     const original = previous.get(result.test.id);
