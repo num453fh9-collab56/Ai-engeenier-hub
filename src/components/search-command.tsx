@@ -68,7 +68,7 @@ export function SearchCommand() {
         className="flex size-11 shrink-0 items-center justify-center gap-2 rounded-lg text-sm text-muted-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-primary lg:w-auto lg:border lg:border-border lg:bg-muted/50 lg:px-3"
       >
         <Search className="size-4 shrink-0" aria-hidden="true" />
-        <span className="hidden lg:inline">Search docs</span>
+        <span className="hidden whitespace-nowrap lg:inline">Search docs</span>
         <kbd className="hidden lg:inline-flex h-5 items-center gap-0.5 rounded border border-border bg-background px-1.5 text-[10px] font-medium text-muted-foreground">
           <span className="text-[9px]">&#8984;</span>K
         </kbd>
