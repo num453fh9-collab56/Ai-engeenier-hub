@@ -66,14 +66,13 @@ export function MubeenNotifications({ tracks }: { tracks: TrackInfo[] }) {
     <>
       <div ref={boxRef} className="relative shrink-0">
         <button
-          type="button"
           onClick={() => {
             setOpen((o) => !o);
             if (toast) dismissToast();
           }}
           aria-label={unread.length ? `Notifications, ${unread.length} unread` : "Notifications"}
           aria-expanded={open}
-          className="relative flex size-11 items-center justify-center rounded-lg hover:bg-accent focus-visible:outline-2 focus-visible:outline-primary"
+          className="relative flex size-8 items-center justify-center rounded-md hover:bg-accent"
         >
           <Bell className="size-4" />
           {unread.length > 0 && (
@@ -84,7 +83,7 @@ export function MubeenNotifications({ tracks }: { tracks: TrackInfo[] }) {
         </button>
 
         {open && (
-          <div className="absolute right-0 top-12 z-50 w-[min(360px,calc(100vw-1.5rem))] overflow-hidden rounded-2xl border border-border bg-card shadow-2xl">
+          <div className="absolute right-0 top-10 z-50 w-[min(360px,calc(100vw-1.5rem))] overflow-hidden rounded-2xl border border-border bg-card shadow-2xl">
             <div className="flex items-center gap-2 border-b border-border px-4 py-3">
               <MubeenAvatar size={28} />
               <span className="flex-1 leading-tight">

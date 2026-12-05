@@ -1,7 +1,7 @@
 import { LogoMark } from "@/components/logo";
 import { ImageResponse } from "next/og";
 
-export const alt = "AI Agent Testing Tool — AI Engineering Hub";
+export const alt = "AI Engineering Hub — Master AI Engineering from scratch";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -16,11 +16,11 @@ export default function Image() {
           flexDirection: "column",
           justifyContent: "center",
           padding: "60px 80px",
-          background: "linear-gradient(135deg, #0c1712 0%, #224936 55%, #0c1712 100%)",
+          background: "linear-gradient(135deg, #0f172a 0%, #1e3a5f 50%, #0f172a 100%)",
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: 18, marginBottom: 28 }}>
-          <LogoMark size={72} ink="#a8e9c2" deep="#153527" />
+          <LogoMark size={72} ink="#dbeafe" deep="#12245c" />
           <div
             style={{
               fontSize: 30,
@@ -43,10 +43,10 @@ export default function Image() {
             flexWrap: "wrap",
           }}
         >
-          AI Agent&nbsp;<span style={{ color: "#a8e9c2" }}>Testing Tool</span>
+          AI Engineering&nbsp;<span style={{ color: "#38bdf8" }}>From Scratch</span>
         </div>
-        <div style={{ fontSize: 28, color: "#c1d2c7", marginTop: 24, maxWidth: 900 }}>
-          Run sample scenarios, compare agent versions, and export test results.
+        <div style={{ fontSize: 28, color: "#94a3b8", marginTop: 24, maxWidth: 900 }}>
+          RAG pipelines, AI agents, fine-tuning and MLOps — hands-on lessons with real code.
         </div>
       </div>
     ),

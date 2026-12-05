@@ -61,14 +61,11 @@ export function SearchCommand() {
   return (
     <>
       <button
-        type="button"
-        aria-label="Search tutorials"
-        aria-haspopup="dialog"
         onClick={() => setOpen(true)}
-        className="flex size-11 shrink-0 items-center justify-center gap-2 rounded-lg text-sm text-muted-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-primary lg:w-auto lg:border lg:border-border lg:bg-muted/50 lg:px-3"
+        className="group flex h-8 w-full max-w-[200px] items-center gap-2 rounded-lg border border-border bg-muted/50 px-3 text-xs text-muted-foreground hover:bg-muted transition-colors"
       >
-        <Search className="size-4 shrink-0" aria-hidden="true" />
-        <span className="hidden whitespace-nowrap lg:inline">Search docs</span>
+        <Search className="size-3.5 shrink-0" />
+        <span className="flex-1 text-left">Search docs...</span>
         <kbd className="hidden lg:inline-flex h-5 items-center gap-0.5 rounded border border-border bg-background px-1.5 text-[10px] font-medium text-muted-foreground">
           <span className="text-[9px]">&#8984;</span>K
         </kbd>
@@ -84,7 +81,7 @@ export function SearchCommand() {
           className="fixed inset-0 bg-black/50 backdrop-blur-sm"
           onClick={() => setOpen(false)}
         />
-        <Command className="relative mx-4 w-full min-w-0 max-w-lg overflow-hidden rounded-xl border border-border bg-popover shadow-2xl">
+        <Command className="relative w-full max-w-lg rounded-xl border border-border bg-popover shadow-2xl overflow-hidden">
           <div className="flex items-center border-b border-border px-3">
             <Search className="mr-2 size-4 shrink-0 text-muted-foreground" />
             <Command.Input
@@ -98,7 +95,7 @@ export function SearchCommand() {
             </kbd>
           </div>
 
-          <Command.List className="max-h-[min(300px,55dvh)] overflow-y-auto p-2">
+          <Command.List className="max-h-[300px] overflow-y-auto p-2">
             <Command.Empty className="py-6 text-center text-sm text-muted-foreground">
               No results found.
             </Command.Empty>

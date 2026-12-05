@@ -2,19 +2,20 @@
 
 import { useTheme } from "next-themes";
 import { Moon, Sun } from "lucide-react";
-import { DropdownMenu } from "radix-ui";
+import { Button } from "@/components/ui/button";
 
-export function ThemeSwitcher({ className }: { className: string }) {
-  const { resolvedTheme, setTheme } = useTheme();
+export function ThemeSwitcher() {
+  const { theme, setTheme } = useTheme();
 
   return (
-    <DropdownMenu.Item
-      className={className}
-      onSelect={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
+    <Button
+      variant="ghost"
+      size="icon"
+      onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+      aria-label="Toggle theme"
     >
-      <Sun className="hidden size-4 dark:block" aria-hidden="true" />
-      <Moon className="size-4 dark:hidden" aria-hidden="true" />
-      Toggle theme
-    </DropdownMenu.Item>
+      <Sun className="hidden dark:block size-4" />
+      <Moon className="block dark:hidden size-4" />
+    </Button>
   );
 }
